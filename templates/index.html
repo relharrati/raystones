@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raystones</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        header {
+            text-align: center;
+            padding: 2rem 0 1.5rem;
+            border-bottom: 1px solid #222;
+            margin-bottom: 2rem;
+        }
+        header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.4rem;
+        }
+        header p { color: #666; font-size: 0.95rem; }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 860px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: #161616;
+            border-radius: 10px;
+            padding: 1.25rem;
+            border: 1px solid #252525;
+        }
+        .panel + .panel { margin-top: 1rem; }
+        .panel h2 {
+            font-size: 0.75rem;
+            margin-bottom: 1rem;
+            color: #777;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group:last-child { margin-bottom: 0; }
+        .form-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.82rem;
+            color: #999;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 0.85rem;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group input[type="range"] {
+            width: 100%;
+            padding: 0;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+        .range-value {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 0.82rem;
+        }
+        .upload-area {
+            border: 2px dashed #333;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover,
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.04);
+        }
+        .upload-area svg {
+            width: 36px;
+            height: 36px;
+            margin-bottom: 0.75rem;
+            fill: #555;
+        }
+        .upload-area p { color: #777; font-size: 0.85rem; }
+        .upload-area .filename {
+            color: #667eea;
+            font-weight: 500;
+            margin-top: 0.4rem;
+            font-size: 0.8rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 100%;
+        }
+        #fileInput { display: none; }
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover { opacity: 0.92; }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #252525;
+            color: #ccc;
+            margin-top: 0.6rem;
+            font-weight: 500;
+        }
+        .btn-secondary:hover { background: #333; }
+        .btn-secondary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .actions { margin-top: 1.5rem; }
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.6rem;
+        }
+        .btn-group .btn {
+            flex: 1;
+            margin-top: 0;
+        }
+        .btn-sm {
+            padding: 0.45rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border-radius: 5px;
+            border: 1px solid #333;
+            background: #1e1e1e;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .btn-sm:hover {
+            background: #2a2a2a;
+            border-color: #555;
+            color: #e0e0e0;
+        }
+        .btn-sm svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+        .preview-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        .preview-box {
+            background: #fff;
+            border-radius: 8px;
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+        }
+        .preview-box img {
+            max-width: 100%;
+            max-height: 480px;
+            display: block;
+        }
+        .preview-box.empty {
+            background: #161616;
+            border: 1px dashed #333;
+        }
+        .preview-box.empty::after {
+            content: "Upload an image to begin";
+            color: #555;
+            font-size: 0.9rem;
+        }
+        .results-panel { display: none; }
+        .results-panel.visible { display: block; }
+        .stats-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .stat-card {
+            flex: 1;
+            background: #1e1e1e;
+            padding: 0.9rem 1rem;
+            border-radius: 8px;
+            border: 1px solid #252525;
+        }
+        .stat-card .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .stat-card .label {
+            font-size: 0.7rem;
+            color: #666;
+            margin-top: 0.15rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .color-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+        }
+        .color-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #1e1e1e;
+            padding: 0.35rem 0.6rem;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            border: 1px solid #252525;
+        }
+        .color-chip .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1px solid #444;
+            flex-shrink: 0;
+        }
+        .color-chip .count { color: #666; }
+        .download-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: #1e1e1e;
+            border-radius: 8px;
+            border: 1px solid #252525;
+            margin-top: 0.75rem;
+        }
+        .download-bar .label {
+            font-size: 0.75rem;
+            color: #666;
+            margin-right: auto;
+        }
+        .code-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: #252525;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #667eea;
+            letter-spacing: 1px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        .loading.visible { display: block; }
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #252525;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 0.75rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .size-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.4rem;
+        }
+        .size-option {
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 0.45rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .size-option:hover { border-color: #555; }
+        .size-option.selected {
+            background: #667eea;
+            border-color: #667eea;
+        }
+        .size-option .name {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #ccc;
+        }
+        .size-option .mm {
+            font-size: 0.65rem;
+            color: #666;
+        }
+        .size-option.selected .name,
+        .size-option.selected .mm {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Raystones</h1>
+            <p>Convert any image into a rhinestone pattern</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="controls">
+                <div class="panel">
+                    <h2>Image</h2>
+                    <div class="upload-area" id="uploadArea">
+                        <svg viewBox="0 0 24 24"><path d="M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z"/></svg>
+                        <p>Drop image or click to upload</p>
+                        <p class="filename" id="filename"></p>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+
+                <div class="panel">
+                    <h2>Settings</h2>
+                    <div class="form-group">
+                        <label>Width <span class="range-value" id="widthValue">250px</span></label>
+                        <input type="range" id="width" min="100" max="500" value="250" step="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Spacing <span class="range-value" id="spacingValue">5px</span></label>
+                        <input type="range" id="spacing" min="2" max="15" value="5">
+                    </div>
+                    <div class="form-group">
+                        <label>Threshold <span class="range-value" id="thresholdValue">200</span></label>
+                        <input type="range" id="threshold" min="50" max="250" value="200">
+                    </div>
+                    <div class="form-group">
+                        <label>Stone Size</label>
+                        <div class="size-options" id="sizeOptions"></div>
+                        <input type="hidden" id="stoneSize" value="SS10">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Colors <span class="range-value" id="maxColorsValue">All</span></label>
+                        <input type="range" id="maxColors" min="0" max="56" value="0" step="1">
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-primary" id="generateBtn" disabled>Generate</button>
+                    <button class="btn btn-secondary" id="previewBtn" disabled>Preview</button>
+                </div>
+            </div>
+
+            <div class="preview-container">
+                <div class="panel">
+                    <h2>Preview</h2>
+                    <div class="preview-box empty" id="previewBox"></div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="color:#666; font-size:0.85rem;">Generating...</p>
+                </div>
+
+                <div class="panel results-panel" id="results">
+                    <div class="stats-row">
+                        <div class="stat-card">
+                            <div class="value" id="totalStones">0</div>
+                            <div class="label">Stones</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="value" id="totalColors">0</div>
+                            <div class="label">Colors</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="value" id="randomCode">-</div>
+                            <div class="label">Code</div>
+                        </div>
+                    </div>
+
+                    <h2 style="font-size:0.75rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:0.6rem;">Colors Used</h2>
+                    <div class="color-list" id="colorList"></div>
+
+                    <div class="download-bar">
+                        <span class="label">Download</span>
+                        <span class="code-badge" id="codeBadge"></span>
+                        <button class="btn-sm" id="downloadSvg">
+                            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                            SVG
+                        </button>
+                        <button class="btn-sm" id="downloadPng">
+                            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                            PNG
+                        </button>
+                        <button class="btn-sm" id="downloadPdf">
+                            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                            PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let colorMap = {};
+        let sizes = {};
+        let currentSvg = null;
+        let currentStones = null;
+        let currentStoneSize = 3;
+
+        fetch('/api/colors')
+            .then(r => r.json())
+            .then(data => {
+                colorMap = data.colors;
+                sizes = data.sizes;
+                buildSizeOptions();
+            });
+
+        function buildSizeOptions() {
+            const container = document.getElementById('sizeOptions');
+            container.innerHTML = '';
+            for (const [name, mm] of Object.entries(sizes)) {
+                const div = document.createElement('div');
+                div.className = 'size-option' + (name === 'SS10' ? ' selected' : '');
+                div.dataset.value = name;
+                div.dataset.mm = mm;
+                div.innerHTML = '<div class="name">' + name + '</div><div class="mm">' + mm + 'mm</div>';
+                div.addEventListener('click', () => {
+                    document.querySelectorAll('.size-option').forEach(el => el.classList.remove('selected'));
+                    div.classList.add('selected');
+                    document.getElementById('stoneSize').value = name;
+                    currentStoneSize = parseFloat(mm);
+                });
+                container.appendChild(div);
+            }
+            currentStoneSize = parseFloat(sizes['SS10']);
+        }
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const filename = document.getElementById('filename');
+        const generateBtn = document.getElementById('generateBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        const previewBox = document.getElementById('previewBox');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        let selectedFile = null;
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            filename.textContent = file.name;
+            generateBtn.disabled = false;
+            previewBtn.disabled = false;
+            previewBox.classList.remove('empty');
+            previewBox.innerHTML = '<img src="' + URL.createObjectURL(file) + '">';
+        }
+
+        document.getElementById('width').addEventListener('input', (e) => {
+            document.getElementById('widthValue').textContent = e.target.value + 'px';
+        });
+        document.getElementById('spacing').addEventListener('input', (e) => {
+            document.getElementById('spacingValue').textContent = e.target.value + 'px';
+        });
+        document.getElementById('threshold').addEventListener('input', (e) => {
+            document.getElementById('thresholdValue').textContent = e.target.value;
+        });
+        document.getElementById('maxColors').addEventListener('input', (e) => {
+            document.getElementById('maxColorsValue').textContent = e.target.value == '0' ? 'All' : e.target.value;
+        });
+
+        function getFormData(extra) {
+            const fd = new FormData();
+            fd.append('file', selectedFile);
+            fd.append('width', document.getElementById('width').value);
+            fd.append('spacing', document.getElementById('spacing').value);
+            fd.append('stone_size', document.getElementById('stoneSize').value);
+            fd.append('threshold', document.getElementById('threshold').value);
+            fd.append('max_colors', document.getElementById('maxColors').value);
+            if (extra) Object.entries(extra).forEach(([k, v]) => fd.append(k, v));
+            return fd;
+        }
+
+        previewBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            loading.classList.add('visible');
+            results.classList.remove('visible');
+
+            const res = await fetch('/generate', { method: 'POST', body: getFormData({ preview: 'true' }) });
+            const blob = await res.blob();
+            previewBox.innerHTML = '<img src="' + URL.createObjectURL(blob) + '">';
+            loading.classList.remove('visible');
+        });
+
+        generateBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            loading.classList.add('visible');
+            results.classList.remove('visible');
+
+            const res = await fetch('/generate', { method: 'POST', body: getFormData() });
+            const data = await res.json();
+
+            if (data.error) { alert(data.error); loading.classList.remove('visible'); return; }
+
+            currentSvg = data.svg;
+            document.getElementById('totalStones').textContent = data.total_stones.toLocaleString();
+            document.getElementById('totalColors').textContent = Object.keys(data.colors).length;
+            document.getElementById('randomCode').textContent = data.random_code;
+            document.getElementById('codeBadge').textContent = 'RH-' + data.random_code;
+
+            const colorList = document.getElementById('colorList');
+            colorList.innerHTML = '';
+            for (const [name, count] of Object.entries(data.colors)) {
+                const hex = colorMap[name] || '#000';
+                colorList.innerHTML += '<div class="color-chip"><span class="dot" style="background:' + hex + '"></span><span>' + name + '</span><span class="count">' + count + '</span></div>';
+            }
+
+            previewBox.innerHTML = '<img src="data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(data.svg))) + '">';
+            loading.classList.remove('visible');
+            results.classList.add('visible');
+        });
+
+        document.getElementById('downloadSvg').addEventListener('click', () => {
+            if (!currentSvg) return;
+            const blob = new Blob([currentSvg], { type: 'image/svg+xml' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'rhinestone_' + document.getElementById('randomCode').textContent + '.svg';
+            a.click();
+        });
+
+        document.getElementById('downloadPng').addEventListener('click', () => {
+            if (!selectedFile) return;
+            const fd = getFormData({ png: 'true' });
+            fetch('/generate', { method: 'POST', body: fd }).then(r => r.blob()).then(blob => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'rhinestone_' + document.getElementById('randomCode').textContent + '.png';
+                a.click();
+            });
+        });
+
+        document.getElementById('downloadPdf').addEventListener('click', () => {
+            if (!selectedFile) return;
+            const fd = getFormData({ pdf: 'true' });
+            fetch('/generate', { method: 'POST', body: fd }).then(r => {
+                if (!r.ok) return r.json().then(d => { alert(d.error); return; });
+                return r.blob();
+            }).then(blob => {
+                if (!blob) return;
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'rhinestone_' + document.getElementById('randomCode').textContent + '.pdf';
+                a.click();
+            });
+        });
+    </script>
+</body>
+</html>
